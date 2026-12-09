@@ -10,6 +10,7 @@
   const frame = document.getElementById("studio-frame");
   const lock = document.getElementById("beta-lock");
   const studioUrls = [];
+  let unlock;
   const encoder = new TextEncoder();
   const magic = encoder.encode("SFGMBE01");
   const saltEnd = magic.length + 16;
@@ -53,13 +54,26 @@
     lock.focus();
   }
 
-  lock.addEventListener("click", () => {
-    if (!window.confirm("Lock the studio? Export any charts you want to keep before closing.")) return;
+  function lockStudio() {
+    unlock?.abort();
+    unlock = null;
+    passwordInput.value = "";
     releaseStudio();
     studio.hidden = true;
     intro.hidden = false;
     document.querySelector(".skip").href = "#main";
     announce("");
+    passwordInput.disabled = false;
+    submit.disabled = !window.isSecureContext || !window.crypto?.subtle;
+  }
+
+  window.addEventListener("pagehide", lockStudio);
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) lockStudio();
+  });
+  lock.addEventListener("click", () => {
+    if (!window.confirm("Lock the studio? Export any charts you want to keep before closing.")) return;
+    lockStudio();
     passwordInput.focus();
   });
 
@@ -72,6 +86,8 @@
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (submit.disabled) return;
+    const request = new AbortController();
+    unlock = request;
     const passwordBytes = encoder.encode(passwordInput.value);
     passwordInput.value = "";
     submit.disabled = true;
@@ -79,7 +95,9 @@
     announce("Opening the browser studio…");
 
     try {
-      const response = await fetch("studio-beta-2.bin");
+      const response = await fetch("studio-beta-2.bin", {
+        credentials: "omit", redirect: "error", signal: request.signal,
+      });
       if (!response.ok) throw new Error("The studio package could not be loaded. Please try again.");
       const bytes = new Uint8Array(await response.arrayBuffer());
       if (bytes.length <= headerEnd + 16 || !magic.every((byte, index) => byte === bytes[index])) {
@@ -105,15 +123,27 @@
         throw new Error("Could not unlock BETA 2. Check the password from the studio.");
       }
 
-      showStudio(JSON.parse(new TextDecoder().decode(decrypted)));
-      announce("");
+      const plaintext = new Uint8Array(decrypted);
+      try {
+        if (!request.signal.aborted) {
+          showStudio(JSON.parse(new TextDecoder().decode(plaintext)));
+          announce("");
+        }
+      } finally {
+        plaintext.fill(0);
+      }
     } catch (error) {
-      releaseStudio();
-      announce(error.message || "The browser studio could not be opened.", true);
+      if (!request.signal.aborted) {
+        releaseStudio();
+        announce(error.message || "The browser studio could not be opened.", true);
+      }
     } finally {
       passwordBytes.fill(0);
-      passwordInput.disabled = false;
-      submit.disabled = false;
+      if (unlock === request) {
+        unlock = null;
+        passwordInput.disabled = false;
+        submit.disabled = false;
+      }
     }
   });
 })();
