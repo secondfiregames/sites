@@ -25,6 +25,8 @@ PUBLIC_FILES = {
         "python_stdlib.zip",
     )),
 }
+# GitHub Pages renders the notice as HTML and supplies the default theme stylesheet.
+GENERATED_FILES = {"ai/runtime/0.27.7/NOTICE.html", "assets/css/style.css"}
 REPO_ONLY_FILES = {
     ".github/workflows/verify-public-files.yml",
     "_config.yml",
@@ -81,7 +83,7 @@ def check_build(directory):
             regular = False
         elif path.is_file():
             files.add(relative)
-    return check_paths(files, PUBLIC_FILES, "Pages build") and regular
+    return check_paths(files, PUBLIC_FILES | GENERATED_FILES, "Pages build") and regular
 
 
 def main():
