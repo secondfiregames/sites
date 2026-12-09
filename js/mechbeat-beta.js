@@ -5,6 +5,11 @@
   const passwordInput = document.getElementById("beta-password");
   const submit = document.getElementById("beta-submit");
   const status = document.getElementById("beta-status");
+  const intro = document.getElementById("main");
+  const studio = document.getElementById("beta-studio");
+  const frame = document.getElementById("studio-frame");
+  const lock = document.getElementById("beta-lock");
+  const studioUrls = [];
   const encoder = new TextEncoder();
   const magic = encoder.encode("SFGMBE01");
   const saltEnd = magic.length + 16;
@@ -15,8 +20,51 @@
     status.dataset.error = String(error);
   }
 
+  function releaseStudio() {
+    frame.removeAttribute("src");
+    for (const url of studioUrls.splice(0)) URL.revokeObjectURL(url);
+  }
+
+  function showStudio(bundle) {
+    const assets = [
+      ["CSS", "css", "text/css"], ["RUNTIME", "runtime", "text/javascript"],
+      ["PREVIEW", "preview", "text/javascript"], ["APP", "app", "text/javascript"],
+    ];
+    if (bundle.version !== 1 || typeof bundle.html !== "string"
+        || assets.some(([, key]) => typeof bundle[key] !== "string")) {
+      throw new Error("The studio package could not be read. Please contact the studio.");
+    }
+    let html = bundle.html;
+    for (const [slot, key, type] of assets) {
+      const runtimeUrl = new URL("runtime/0.27.7/", document.baseURI);
+      const source = slot === "RUNTIME"
+        ? "window.MECHBEAT_RUNTIME_URL = " + JSON.stringify(runtimeUrl.href) + ";\n" + bundle[key]
+        : bundle[key];
+      const url = URL.createObjectURL(new Blob([source], { type }));
+      studioUrls.push(url);
+      html = html.replace("__MECHBEAT_" + slot + "__", url);
+    }
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+    studioUrls.push(url);
+    frame.src = url;
+    intro.hidden = true;
+    studio.hidden = false;
+    document.querySelector(".skip").href = "#beta-studio";
+    lock.focus();
+  }
+
+  lock.addEventListener("click", () => {
+    if (!window.confirm("Lock the studio? Export any charts you want to keep before closing.")) return;
+    releaseStudio();
+    studio.hidden = true;
+    intro.hidden = false;
+    document.querySelector(".skip").href = "#main";
+    announce("");
+    passwordInput.focus();
+  });
+
   if (!window.isSecureContext || !window.crypto?.subtle) {
-    announce("Open this page over HTTPS in a browser that supports encrypted downloads.", true);
+    announce("Open this page over HTTPS in a current browser to use the studio.", true);
     return;
   }
 
@@ -28,14 +76,14 @@
     passwordInput.value = "";
     submit.disabled = true;
     passwordInput.disabled = true;
-    announce("Unlocking the Windows package…");
+    announce("Opening the browser studio…");
 
     try {
-      const response = await fetch("beta-2.bin");
-      if (!response.ok) throw new Error("The beta package could not be downloaded. Please try again.");
+      const response = await fetch("studio-beta-2.bin");
+      if (!response.ok) throw new Error("The studio package could not be loaded. Please try again.");
       const bytes = new Uint8Array(await response.arrayBuffer());
       if (bytes.length <= headerEnd + 16 || !magic.every((byte, index) => byte === bytes[index])) {
-        throw new Error("The beta package could not be read. Please contact the studio.");
+        throw new Error("The studio package could not be read. Please contact the studio.");
       }
 
       const passwordKey = await crypto.subtle.importKey("raw", passwordBytes, "PBKDF2", false, ["deriveKey"]);
@@ -46,9 +94,9 @@
         iterations: 600_000,
       }, passwordKey, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
 
-      let zip;
+      let decrypted;
       try {
-        zip = await crypto.subtle.decrypt({
+        decrypted = await crypto.subtle.decrypt({
           name: "AES-GCM",
           iv: bytes.subarray(saltEnd, headerEnd),
           additionalData: bytes.subarray(0, headerEnd),
@@ -57,17 +105,11 @@
         throw new Error("Could not unlock BETA 2. Check the password from the studio.");
       }
 
-      const url = URL.createObjectURL(new Blob([zip], { type: "application/zip" }));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "MechBeat_AI_Windows_Beta_2.zip";
-      document.body.append(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 30_000);
-      announce("Download started. Extract the ZIP, then run INSTALL.bat and START.bat.");
+      showStudio(JSON.parse(new TextDecoder().decode(decrypted)));
+      announce("");
     } catch (error) {
-      announce(error.message || "The beta download could not be started.", true);
+      releaseStudio();
+      announce(error.message || "The browser studio could not be opened.", true);
     } finally {
       passwordBytes.fill(0);
       passwordInput.disabled = false;

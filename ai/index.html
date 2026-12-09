@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#14232c">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <meta name="description" content="Download the closed Windows beta of MechBeat AI and build choreography on your own device.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' blob:; frame-src blob:; worker-src blob:; connect-src 'self'; media-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Play and build MechBeat choreography in the browser with the closed MechBeat AI beta.">
   <title>MechBeat AI beta · SecondFireGames</title>
   <link rel="icon" href="../assets/images/phoenix-logo.jpeg" type="image/jpeg">
   <link rel="stylesheet" href="../css/style.css?v=founders-2">
-  <link rel="stylesheet" href="../css/mechbeat-beta.css">
+  <link rel="stylesheet" href="../css/mechbeat-beta.css?v=browser-2">
   <script src="../js/main.js" defer></script>
-  <script src="../js/mechbeat-beta.js" defer></script>
+  <script src="../js/mechbeat-beta.js?v=browser-2" defer></script>
 </head>
 <body class="beta-page">
   <a class="skip" href="#main">Skip to content</a>
@@ -38,25 +38,25 @@
       <p class="eyebrow">CLOSED BETA 2</p>
       <h1 class="display">MechBeat <em>AI.</em></h1>
       <p>Turn your music into a MechBeat choreography. Generate a chart with AI or choose each move yourself in Manual Studio.</p>
-      <p>The Windows app processes music on your device.</p>
+      <p>Open an MP3 or WAV and work in your browser. Your music stays on your device.</p>
     </div>
     <section class="beta-access" aria-labelledby="access-title">
       <h2 id="access-title">Beta access</h2>
-      <p id="access-note">This beta is open to developers and invited testers. Player accounts are planned. Use the password provided by the studio to download BETA 2.</p>
+      <p id="access-note">This beta is open to developers and invited testers. Player accounts are planned. Enter your beta password to open the studio in this browser.</p>
       <form id="beta-form" aria-describedby="access-note">
         <label for="beta-password">Beta password</label>
         <input type="password" id="beta-password" required maxlength="128" autocomplete="off" spellcheck="false">
-        <button id="beta-submit" type="submit" disabled>Unlock Windows download <span aria-hidden="true">↓</span></button>
+        <button id="beta-submit" type="submit" disabled>Open browser studio <span aria-hidden="true">↗</span></button>
       </form>
       <p id="beta-status" role="status" aria-live="polite"></p>
-      <noscript><p>Enable JavaScript to unlock the encrypted download.</p></noscript>
-      <details>
-        <summary>Windows installation</summary>
-        <p>With Python 3.11 or 3.12 installed, extract the ZIP and run <code>INSTALL.bat</code> once. Open the app with <code>START.bat</code>.</p>
-      </details>
+      <noscript><p>Enable JavaScript to open the studio.</p></noscript>
       <a class="beta-text-link" href="../#contact">Contact the studio about beta access</a>
     </section>
   </main>
+  <section id="beta-studio" class="beta-studio" aria-label="MechBeat AI Studio" hidden>
+    <div class="beta-studio-bar"><span>MECHBEAT AI · BETA 2 WEB</span><button id="beta-lock" type="button">Lock studio</button></div>
+    <iframe id="studio-frame" title="MechBeat AI Studio"></iframe>
+  </section>
   <footer class="footer container"><a href="../" class="footer-wordmark">SECONDFIRE<span>GAMES</span></a><p>© <span id="year">2026</span> SecondFireGames.</p><a href="#top">BACK TO TOP ↑</a></footer>
 </body>
 </html>

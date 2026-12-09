@@ -1,11 +1,11 @@
-# Closed beta package
+# Closed browser beta
 
-Generate the encrypted download from a tested MechBeat Windows ZIP with Python 3.11+ and `cryptography` installed.
+Build the JSON bundle from the private MechBeat repository with `python integrations/browser/build.py /private/path/studio.json`. Encrypt it from this repository using Python 3.11+ with `cryptography` installed.
 
 ```bash
-python _tools/pack_beta.py path/to/MechBeat_AI_Windows.zip ai/beta-2.bin --new-password-file /private/path/mechbeat-beta-password.txt
+python _tools/pack_beta.py /private/path/studio.json ai/studio-beta-2.bin --password-file /private/path/mechbeat-beta-password.txt
 ```
 
-Share the generated password privately with invited testers. Keep password files and the unencrypted ZIP outside the site repository. Update the package filename in `js/mechbeat-beta.js` when shipping a new beta. Use a fresh password for a new test group.
+Keep the unencrypted bundle and password outside the site checkout. Use `--new-password-file` for a new group and share the password privately. Web Crypto over HTTPS unlocks the encrypted bundle in the browser. The studio processes MP3 and WAV files on the device. Automatic analysis and the manual chart validator load the pinned Pyodide runtime on first use.
 
-The page uses Web Crypto over HTTPS to decrypt the package locally. Download traffic contains only the encrypted package. The password protects the package and grants anyone holding it the ability to copy the unlocked ZIP. Account-based access and revocation will need a separate service.
+Anyone with the shared beta password can open the studio or copy the decrypted bundle. Individual accounts and revocation require an authentication service.
