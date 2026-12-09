@@ -1,0 +1,14 @@
+exclude:
+  - .github
+  - _tools
+  - README.md
+  - DEVELOPMENT_LOG.md
+  - mechbeat_ai
+  - integrations
+  - tests
+  - output
+  - data
+  - .env
+  - '**/.env.*'
+  - '**/*.key'
+  - '**/*.pem'

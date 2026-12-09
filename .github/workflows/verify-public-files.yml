@@ -1,0 +1,24 @@
+name: Verify public site files
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-public-files:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify tracked public files before building
+        run: python3 _tools/verify_public_files.py
+      - uses: actions/jekyll-build-pages@v1.0.13
+        with:
+          destination: ./_site
+      - name: Verify the GitHub Pages output
+        run: python3 _tools/verify_public_files.py --built-site _site
